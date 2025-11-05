@@ -1,0 +1,14 @@
+# See Config struct in https://github.com/kubernetes/test-infra/blob/master/prow/repoowners/repoowners.go
+
+approvers:
+- chases2
+- chizhg
+- fejta
+- michelle192837
+
+# People who have moved off this project
+emeritus_approvers:
+- alex1545
+- erain
+- nlopezgi
+- smukherj1
