@@ -1,0 +1,11 @@
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -90,5 +90,6 @@ go_library(
+             "-I.",
+         ],
+         "@io_bazel_rules_go//go/platform:linux": [
++            "-D_LARGEFILE64_SOURCE",
+             "-I.",
+         ],
+

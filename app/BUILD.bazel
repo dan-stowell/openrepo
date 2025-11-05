@@ -1,0 +1,114 @@
+load("@aspect_rules_esbuild//esbuild:defs.bzl", "esbuild")
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+load("//rules/sha:index.bzl", "sha")
+load("//rules/typescript:index.bzl", "ts_library")
+
+package(default_visibility = ["//visibility:public"])
+
+esbuild(
+    name = "app_bundle",
+    # Causes splitting to be very slow and fail on unused references to "crypto" and "fs".
+    # https://github.com/aspect-build/rules_esbuild/issues/190
+    bazel_sandbox_plugin = False,
+    config = {
+        "resolveExtensions": [
+            ".mjs",
+            ".js",
+        ],
+    },
+    define = {"process.env.NODE_ENV": '"production"'},
+    entry_points = ["app.tsx"],
+    metafile = False,
+    minify = select({
+        "//:fastbuild": False,
+        "//conditions:default": True,
+    }),
+    deps = [
+        ":app",
+    ],
+)
+
+ts_library(
+    name = "app",
+    srcs = ["app.tsx"],
+    deps = [
+        "//:node_modules/@types/react",
+        "//:node_modules/@types/react-dom",
+        "//:node_modules/react",
+        "//:node_modules/react-dom",
+        "//app/root",
+    ],
+)
+
+genrule(
+    name = "style",
+    srcs = [
+        "//app/root:root.css",
+        "//app/alert:alert.css",
+        "//app/picker:picker.css",
+        "//app/components/search_bar:search_bar.css",
+        "//app/compare:compare.css",
+        "//app/invocation:invocation.css",
+        "//app/trace:trace_viewer.css",
+        "//app/terminal:terminal.css",
+        "//app/components/banner:banner.css",
+        "//app/components/button:button.css",
+        "//app/components/dialog:dialog.css",
+        "//app/components/digest:digest.css",
+        "//app/components/input:input.css",
+        "//app/components/filter_input:filter_input.css",
+        "//app/components/link:link.css",
+        "//app/components/menu:menu.css",
+        "//app/components/modal:modal.css",
+        "//app/components/popup:popup.css",
+        "//app/components/select:select.css",
+        "//app/components/slider:slider.css",
+        "//app/components/radio:radio.css",
+        "//app/components/checkbox:checkbox.css",
+        "//app/components/spinner:spinner.css",
+    ],
+    outs = ["style.css"],
+    cmd_bash = """
+        touch out;
+        for f in $(SRCS); do
+            if [[ ! -d $$f ]]; then
+            (cat $$f; echo) >> out;
+            fi;
+        done;
+        cat out > $@;
+    """,
+)
+
+sha(
+    name = "sha",
+    srcs = [
+        ":style.css",
+        "//app:app_bundle",
+    ],
+)
+
+genrule(
+    name = "empty_for_embedsrcs",
+    outs = ["empty"],
+    cmd_bash = "touch $@",
+)
+
+go_library(
+    name = "bundle",
+    srcs = ["bundle.go"],
+    embedsrcs = select({
+        "//:fastbuild": [
+            # Serve app from bazel runfiles when developing locally
+            ":empty",  # embed fails with no embedsrcs
+        ],
+        "//conditions:default": [
+            ":app_bundle",
+            ":style.css",
+            ":sha",
+        ],
+    }),
+    importpath = "github.com/buildbuddy-io/buildbuddy/app",
+    deps = [
+        "//server/util/fileresolver",
+    ],
+)

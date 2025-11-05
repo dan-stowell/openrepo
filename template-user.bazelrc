@@ -1,0 +1,45 @@
+## All lines are commented out, uncomment and edit the lines you'd like to add to your user specific .bazelrc
+## Copy to your user-specific user.bazelrc (which is in .gitignore) with the following command:
+## cp template-user.bazelrc user.bazelrc
+
+
+################
+# Windows only #
+################
+# common --output_user_root=D:/tmp
+
+########################
+## API key based auth ##
+########################
+## Get your API key by:
+## 1) Logging in or creating an account here: https://app.buildbuddy.io/
+## 2) Following the Quickstart guide here: https://app.buildbuddy.io/docs/setup/
+## 3) Update and uncomment the line below accordingly
+#common --remote_header=x-buildbuddy-api-key=YOUR_API_KEY
+## Like above, but follow https://app.buildbuddy.dev/docs/setup/
+#common:remote-dev-shared --remote_header=x-buildbuddy-api-key=YOUR_DEV_API_KEY
+
+#################################
+## Local toolchain development ##
+#################################
+## Use when developing the toolchain repo
+## Uncomment the line below and update the path to point to your local toolchain directory
+#common --override_repository=io_buildbuddy_buildbuddy_toolchain=/ABSOLUTE_PATH_TO_YOUR_TOOLCHAIN_DIRECTORY/buildbuddy-toolchain/
+
+##########
+## Misc ##
+##########
+# Cache your external dependencies downloads
+#common --repository_cache=~/.bazel/repository_cache/
+#common --experimental_repository_cache_hardlinks
+#
+# Print out test logs if there is any error
+#common --test_output=errors
+#
+# Show more actions in the terminal output.
+# When execute build remotely, up-to 100 actions could be running in parallel.
+#common --ui_actions_shown=32
+
+# Enable disk cache and garbage collection
+#common --disk_cache=~/.bazel/disk_cache/
+#common --experimental_disk_cache_gc_max_age=7d

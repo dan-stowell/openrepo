@@ -1,0 +1,101 @@
+actions:
+  - name: Test
+    container_image: ubuntu-22.04
+    resource_requests:
+      disk: 27GB
+    triggers:
+      push:
+        branches:
+          - "master"
+          - "bb_release_*"
+      pull_request:
+        branches:
+          - "*"
+    steps:
+      - run: "bazel test //... --config=linux-workflows --config=race --test_tag_filters=-performance,-bare"
+  - name: Check style
+    container_image: ubuntu-22.04
+    triggers:
+      push:
+        branches:
+          - "master"
+      pull_request:
+        branches:
+          - "*"
+    # Do a non-shallow fetch so that we can diff against the previous commit
+    # when running on push to master.
+    git_fetch_depth: 0
+    steps:
+      - run: "bazel run //tools/lint --config=linux-workflows"
+  - name: Test (darwin_amd64)
+    os: "darwin"
+    triggers:
+      push:
+        branches:
+          - "master"
+      pull_request:
+        branches:
+          - "*"
+    # TODO: Fix the tests below on Mac, and re-enable.
+    steps:
+      - run: >-
+          bazel test --config=mac-workflows --test_tag_filters=-performance,-webdriver,-docker,-bare
+          --
+          //...
+          -//server/backends/disk_cache:all
+          -//server/test/integration/remote_asset:all
+          -//enterprise/server/backends/pebble_cache:all
+          -//enterprise/server/raft/txn:all
+          -//enterprise/server/raft/store:all
+          -//enterprise/server/remote_execution/commandutil:all
+          -//enterprise/server/remote_execution/runner:all
+          -//enterprise/server/test/integration/...
+  - name: Test (darwin_arm64)
+    os: "darwin"
+    arch: "arm64"
+    triggers:
+      push:
+        branches:
+          - "master"
+      pull_request:
+        branches:
+          - "*"
+    # TODO: Fix the tests below on Mac, and re-enable.
+    steps:
+      - run: >-
+          bazel test --config=mac-workflows --test_tag_filters=-performance,-webdriver,-docker,-bare
+          --
+          //...
+          -//server/backends/disk_cache:all
+          -//server/test/integration/remote_asset:all
+          -//enterprise/server/backends/pebble_cache:all
+          -//enterprise/server/raft/txn:all
+          -//enterprise/server/raft/store:all
+          -//enterprise/server/remote_execution/commandutil:all
+          -//enterprise/server/remote_execution/runner:all
+          -//enterprise/server/test/integration/...
+  - name: Benchmark
+    container_image: ubuntu-22.04
+    triggers:
+      push:
+        branches:
+          - "master"
+    steps:
+      - run: "bazel test //... --config=linux-workflows --config=performance --test_tag_filters=+performance"
+  - name: Baremetal tests
+    container_image: ubuntu-22.04
+    triggers:
+      push:
+        branches:
+          - "master"
+      pull_request:
+        branches:
+          - "*"
+    steps:
+      - run: "bazel test //... --config=linux-workflows --config=race --test_tag_filters=+bare --build_tag_filters=+bare"
+
+plugins:
+  - path: cli/plugins/go-deps
+  - path: cli/plugins/open-invocation
+  - path: cli/plugins/notify
+  - path: cli/example_plugins/go-highlight
