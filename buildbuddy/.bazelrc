@@ -1,0 +1,62 @@
+###################################
+# BUILDBUDDY SHARED BAZEL CONFIGS #
+###################################
+#
+# Prefer adding flags to the shared file over the current file
+# so that we can have a consistent set of flags across all repos.
+#
+# Only add to this file if the flags are intended for our public
+# repo _exclusively_.
+#
+import %workspace%/shared.bazelrc
+
+
+#################################
+# PUBLIC REPO EXCLUSIVE CONFIGS #
+#################################
+
+# By default, build logs get sent to the production server
+#
+# Note: Use remote.buildbuddy.io and NOT buildbuddy.buildbuddy.io
+# so OSS / anonymous users can still send events to our server.
+common --config=anon-bes
+
+# Target+Exec platform configurations.
+#
+# We maintain separate configuration for each repo so that we can migrate them to bzlmod independently.
+common:target-darwin-arm64 --config=bzlmod-target-darwin-arm64
+common:target-linux-x86 --config=bzlmod-target-linux-x86
+common:target-linux-arm64 --config=bzlmod-target-linux-arm64
+
+# Don't run Docker and Firecracker tests by default, because they cannot be run on all environments
+# Firecracker tests can only be run on Linux machines with bare execution, and we want to avoid a hard dependency
+# on Docker for development
+#
+# Exclude tests which require BuildBuddy Secrets from the default unauthenticated builds
+# These often require "include-secrets: true" exec property in their BUILD file.
+#
+# Don't run benchmarks by default; benchmarks should only run if we are
+# explicitly doing performance testing.
+common --test_tag_filters=-docker,-bare,-secrets,-performance
+
+# CI invocations from public repo should be publicly accessible.
+common:ci-shared --build_metadata=VISIBILITY=PUBLIC
+
+# Configuration used for GitHub actions-based CI
+common:ci --config=ci-shared
+common:ci --config=remote-minimal
+common:ci --remote_instance_name=buildbuddy-io/buildbuddy/ci
+
+# Configuration used for all BuildBuddy workflows
+common:workflows --config=ci-shared
+common:workflows --remote_instance_name=buildbuddy-io/buildbuddy/workflows
+
+
+########################
+# USER DEFINED CONFIGS #
+########################
+
+# Try importing a user specific .bazelrc
+# You can create your own by copying and editing the template-user.bazelrc template:
+# cp template-user.bazelrc user.bazelrc
+try-import %workspace%/user.bazelrc
